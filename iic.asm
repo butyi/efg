@@ -4,6 +4,7 @@
 ; Module only supports master operation. But both Tx and Rx.
 ; Module shall be initialized by call of init function.
 ; Communication is managed by interrupt service routine.
+; Due to global variables, can only be called once
 ; User must only define a so called "action list", which describes what to do.
 ; Action list can be any in ROM or RAM, depends on the needs. When action
 ; list is prepared, its address shall be load into HX register, device slave
@@ -36,11 +37,16 @@
 IIC_dl          ds      1       ; Data lenght
 IIC_alp         ds      2       ; Action list pointer
 IIC_rbp         ds      2       ; Read buffer pointer
+IIC_status      ds      1       ; Return status of action list
 
 ; Variables of example
 ;IIC_rb          ds      2       ; Read buffer
 
 ; ====================  EQUATES ===============================================
+
+IICST_OK        equ     0
+IICST_ARBLOST   equ     1
+IICST_NOACK     equ     2
 
 ; Only for example
 ;IIC_rba         equ     IIC_rb  ; This is just to be usable IIC_rb after dw
@@ -116,7 +122,7 @@ IIC_IT
 
         brclr   ARBL.,IICS,IIC_IT_narb  ; Check if arbitration lost
         bset    ARBL.,IICS              ; If yes, clear its flag
-        ;Here return status of action list is ARBITRATION LOST ERROR
+        mov     #IICST_ARBLOST,IIC_status ; Here return status of action list is ARBITRATION LOST ERROR
         bra     IIC_IT_ed               ; Stop action list execution
 IIC_IT_narb                             ; Not ARBitration error label
         brclr   TX.,IICC,IIC_IT_rx      ; Jump to Rx path if TX bit is zero
@@ -124,12 +130,12 @@ IIC_IT_narb                             ; Not ARBitration error label
         
         ; Tx path
         brclr   RXAK.,IICS,IIC_IT_rxackok       ; Check ACK by slave
-        ;Here return status of command list is NO ACK ERROR
+        mov     #IICST_NOACK,IIC_status ; Here return status of command list is NO ACK ERROR
         bra     IIC_IT_ed               ; Stop action list execution
 IIC_IT_rxackok                          ; Rx ACK is OK label
         
         lda     IIC_dl                  ; Load command
-        bmi     IIC_IT_srx              ; Branch Rx bit (mask $80) is set
+        bmi     IIC_IT_srx              ; Branch if Rx bit (mask $80) is set
         and     #$7F                    ; Mask len part only
         beq     IIC_IT_nmd              ; Branch if len is zero (No More Data) 
         dec     IIC_dl                  ; Decrease remaining length counter
@@ -144,7 +150,6 @@ IIC_IT_rxackok                          ; Rx ACK is OK label
         ; Switch to RX activities. (Left side of Figure 11-12.)
 IIC_IT_srx
         bclr    7,IIC_dl                ; Clear Rx bit, not needed any more
-        bclr    6,IIC_dl                ; Clear Repeat bit, not needed in Rx
         bclr    TX.,IICC                ; Switch IIC to Rx mode
 
         ; Save address where bytes to be received 
@@ -192,7 +197,7 @@ IIC_IT_nmd
         ; End of interrupt
 IIC_IT_ed
         mov     #IICEN_,IICC            ; Stop and Disable interrupt
-        ;Here return status of command list is OK
+        mov     #IICST_OK,IIC_status    ; Here return status of command list is OK
 IIC_IT_e                                ; End of interrupt
         pulh                            ; Restore H
         ;bclr    PIN7.,PTD
@@ -207,11 +212,17 @@ IIC_set_ack
 IIC_sa_nl
         rts
 
-; Wait for end of execution of action list 
+; Wait for end of execution of action list with timeout check 
 IIC_wfe
+        ldhx    #0
+IIC_wfe_l                               ; Loop
+        aix     #-1
+        cphx    #0
+        bra     IIC_wfe_e               ; Timeout
         jsr     KickCop
-        brset   IICIE.,IICC,IIC_wfe
-        brset   BUSY.,IICS,IIC_wfe
+        brset   IICIE.,IICC,IIC_wfe_l
+        brset   BUSY.,IICS,IIC_wfe_l
+IIC_wfe_e                               ; End
         rts        
 
 IIC_len         equ     $-IIC_beg
