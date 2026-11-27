@@ -72,8 +72,21 @@ if((64-8)<$top){
   exit;
 }
 
+if($left + $width > 128){
+  echo "ERROR! Image exceeds display width.".PHP_EOL;
+  exit;
+}
+
+if($top + $height > 64){
+  echo "ERROR! Image exceeds display height.".PHP_EOL;
+  exit;
+}
 
 $src = imagecreatefrompng($file);
+if($src === false){
+  echo "ERROR! Image loading failed.".PHP_EOL;
+  exit;
+}
 list($srcwidth, $srcheight) = getimagesize($file);
 $dst = imagecreatetruecolor($width, $height);
 imagecopyresampled($dst, $src, 0, 0, 0, 0, $width, $height, $srcwidth, $srcheight);
