@@ -1,5 +1,5 @@
 ; =============================================================================
-; Team Leave Gift gadget with 9S08DZ60 board.
+; Team farewell gift gadget based on the 9S08DZ60 board.
 ; https://github.com/butyi/efg.git
 ; =============================================================================
 
@@ -16,8 +16,8 @@
 ; ====================  VARIABLES  ============================================
 
 #RAM
-random	ds      1       ; random number for length of frozzen animation
-loopcnt	ds      1       ; number of good animations before a frozzen animation
+random	ds      1       ; random number determining the duration of the frozen animation
+loopcnt	ds      1       ; number of normal animations before a frozen animation
 
 
 ; ====================  PROGRAM START  ========================================
@@ -32,27 +32,27 @@ start:
         jsr     sleep           ; wait to wake up hw from reset
 
         jsr     COP_Init        ; watchdog init
-        jsr     ADC_Init        ; ADC init for randdom number
+        jsr     ADC_Init        ; Initialize ADC for random number generation
         jsr     IIC_Init        ; I2C init for communication with display
 
-        mov	#$21,random     ; first length of frozzen animation
-        mov	#1,loopcnt      ; first freze the second animation
+        mov	#$21,random     ; Initial duration of the frozen animation
+        mov	#1,loopcnt      ; Number of normal animations before the first freeze
 
         cli
 
-        ; Init debug LED
-        mov     #PIN6_,PTA      ; Switch LED On on PTA6
+        ; Initialize debug LED
+        mov     #PIN6_,PTA      ; Turn on the LED connected to PTA6
         mov     #PIN6_,DDRA     ; PTA6 output
 
         ; Print display
-        jsr     IIC_wfe         ; Wait for end of action list
+        jsr     IIC_wfe         ; Wait until the action queue is empty
         jsr     DISP_init       ; Initialize display
 
         lda     #10
         jsr     sleep
 
         ldhx    #logo
-        jsr     DISP_image	; Draw splash screen
+        jsr     DISP_image	; Draw the splash screen
 
         jsr     DISP_fadein
 
@@ -61,7 +61,7 @@ start:
 
         jsr     DISP_fadeout
 
-        ldhx    #startscreen    ; Print text info
+        ldhx    #startscreen    ; Display text information
         clra                    ; Left top corner of display 
         jsr     DISP_print      ; Print string
 
@@ -73,22 +73,22 @@ start:
         jsr     DISP_fadeout
 
         ldhx    #truck
-        jsr     DISP_image      ; Draw truck
+        jsr     DISP_image      ; Draw the truck
 
         jsr     DISP_fadein
 
 ; ====================  MAIN LOOP  ========================================
 main
 
-        ; Show truck (redraw is needed, because asynchron sleep cause shift after a while)
+        ; Display the truck (redrawing is necessary because asynchronous delays cause it to shift over time)
         ldhx    #truck
         jsr     DISP_image
 
-        ; Standing
+        ; Stand still
         lda     #10
         jsr     sleep
 
-        ; Start with slow speed (SPEED_5)
+        ; Start at the slowest speed (SPEED_5)
         jsr     DISP_scroll_start
 
         lda     #4
@@ -108,28 +108,28 @@ main
         lda     #6
         jsr     sleep
 
-        ; Speed up to fastest speed
+        ; Accelerate to the highest speed
         lda     #SPEED_2
         jsr     DISP_scroll_speed
 
         lda     #81
         jsr     sleep
 
-        ; Slow down
+        ; Decelerate
         lda     #SPEED_3
         jsr     DISP_scroll_speed
 
         lda     #6
         jsr     sleep
 
-        ; Slow down
+        ; Decelerate
         lda     #SPEED_4
         jsr     DISP_scroll_speed
 
         lda     #5
         jsr     sleep
 
-        ; Slow down to slowest speed
+        ; Decelerate to slowest speed
         lda     #SPEED_5
         jsr     DISP_scroll_speed
 
@@ -139,71 +139,71 @@ main
         ; Stop animation
         jsr     DISP_scroll_stop
 
-        dec	loopcnt         ; Check if still good animation is needed
-        bne	main            ; If yes, jump back to restart the good animation
+        dec	loopcnt         ; Check whether another normal animation is needed
+        bne	main            ; If yes, jump back to restart the normal animation
 
-        ; Here comes the execution, if broken animation is needed
-        ; Standing
+        ; Now execute the broken animation
+        ; Stand still
         lda     #10
         jsr     sleep
 
-        ; Start with slow speed (SPEED_5)
+        ; Start at the slowest speed (SPEED_5)
         jsr     DISP_scroll_start
 
         lda     #4
         jsr     sleep
 
-        ; Speed up still like good animation
+        ; Accelerate as in the normal animation
         lda     #SPEED_4
         jsr     DISP_scroll_speed
 
         lda     #5
         jsr     sleep
 
-        ; Speed up still like good animation
+        ; Accelerate as in the normal animation
         lda     #SPEED_3
         jsr     DISP_scroll_speed
 
         lda     #6
         jsr     sleep
 
-        ; Speed up to fastest speed, still like good animation
+        ; Accelerate to the highest speed, still like normal animation
         lda     #SPEED_2
         jsr     DISP_scroll_speed
 
-        ; Get random length of frozzen animation
+        ; Generate a random duration for the frozen animation
         jsr	GenRnd
 
-        ; Keep moving less time by 'random' to intentionally not reach the correct position
+        ; Move for a shorter time (determined by 'random') to intentionally stop before reaching the correct position
         lda     #81+6+5+4
         sub	random
         jsr     sleep
 
-        ; Frezee it to make Effi crazy
+        ; freezee it to make Effi crazy
         jsr     DISP_scroll_stop
 
-        ; Keep it stopped while remaining time of theoretical good animation
+        ; Keep it stopped for the remaining duration of the normal animation
         lda     #10
         add	random
         jsr     sleep
 
-        ; Calculate number of good animation from 'random'
+        ; Calculate the number of normal animations from 'random'
         lda	random
         and	#$07	; Keep only 3 LSB bits (value will be 0...7)
         add	#3      ; value to be 3...10
         sta	loopcnt
 
-        ; Start with slow speed (SPEED_5)
+        ; Start at the slowest speed (SPEED_5)
         lda     #SPEED_5
         jsr     DISP_scroll_speed
 
-        ; Redraw to start from begining of animation
+        ; Redraw to restart the animation from the beginning
         jmp	main
 
 
 ; ===================== ROUTINES ================================================
 
-; Ramp down the contrast and finally switch off the display
+; Gradually decrease the contrast and then turn off the display
 DISP_fadeout
         lda     #$3F
         jsr     DISP_consrast
@@ -232,7 +232,7 @@ DISP_fadeout
         jsr     DISP_off
         rts
 
-; Switch on the display and ramp up the contrast
+; Turn on the display and gradually increase the contrast
 DISP_fadein
         jsr     DISP_on
         lda     #1
@@ -261,10 +261,10 @@ DISP_fadein
         jsr     DISP_consrast
         rts
 
-; Do nothing for a while. Register A defines the length.
+; Wait for a while. Register A determines the duration.
 sleep
         psha                    ; save sleep loop counter
-        ldhx    #6246         ; value is fine tune to cause that long delay, like scroll
+        ldhx    #6246         ; This value is fine-tuned to produce a delay matching the scrolling speed
 sleep_l        
         jsr     KickCop         ; Update watchdog
         aix     #-1             ; HX--
@@ -272,16 +272,15 @@ sleep_l
         bne     sleep_l         ; If not yet zero, jump back
         pula                    ; restore sleep loop counter
         deca                    ; decrease sleep loop counter
-        tsta                    ; Update status flags. This is not needed actually, because 'deca' instruction updates the zero flag which is checked by next condditional branch instruction
         bne     sleep           ; Continue the sleep if sleep loop counter not yet zero
-        lda     PTA             ; Toggle debug LED at and of each speel call
+        lda     PTA             ; Toggle the debug LED at the end of each sleep call
         eor     #PIN6_
         sta     PTA
         rts
 
 
-; Generate random number between 10 and 41
-; using ADC conversion of floating and not used pins
+; Generate a random number between 10 and 41
+; using ADC conversions of floating, unused pins
 GenRnd
         ldx	#PIN5.
         bsr	RndFromAdcCh
@@ -301,14 +300,14 @@ GenRnd
 	sta 	random	; value range finally is 10...41
 	rts
 
-; Read the ADC channel defined by X register and mix it in into 'random' number
+; Read the ADC channel specified by the X register and mix its value into the 'random' number
 RndFromAdcCh
         jsr	ADC_read        ; result is in ADCRL register
-        lda	random          ; Load 'random'
+        lda	random          ; Load the 'random' value
         lsla                    ; Shift it up by 1 bit
-        eor	ADCRL           ; XOR with ADC value
-        sta	random          ; Save 'random'
-        rts                     ; 'random' value remains in A register
+        eor	ADCRL           ; XOR with the ADC value
+        sta	random          ; Store the 'random' value
+        rts                     ; The 'random' value remains in the A register
 
 ; ===================== IT VECTORS ==========================================
 #VECTORS

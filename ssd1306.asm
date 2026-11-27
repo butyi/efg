@@ -32,7 +32,7 @@ DISP_init
         mov     #$78,IICA       ; Device byte of slave IC (Addr=100b)
         ldhx    #DISP_init_al   ; Load address of action list
         jsr     IIC_ec          ; Execute action list
-        bsr     IIC_wfe         ; Wait for end of action list
+        bsr     IIC_wfe         ; Wait until the action queue is empty
         rts        
 
 
@@ -68,7 +68,7 @@ DISP_pos
         pshx
         ldhx    #DISP_buff
         jsr     IIC_ec          ; Execute action list
-        bsr     IIC_wfe         ; Wait for end of action list
+        bsr     IIC_wfe         ; Wait until the action queue is empty
         pulx
         pulh
         rts
@@ -100,7 +100,7 @@ DISP_p_nc                       ; Convert string letters to actions (Next Char)
         psha
         pulh                    ; Address high into H
         jsr     IIC_ec          ; Execute action list (print string)
-        bsr     IIC_wfe         ; Wait for end of action list
+        bsr     IIC_wfe         ; Wait until the action queue is empty
         pulx
         pulh
         aix     #1              ; Point to next character
@@ -122,7 +122,7 @@ DISP_image
         pshx
         aix     #1              ; Jump to first action list byte
         jsr     IIC_ec          ; Execute action list (print string)
-        jsr     IIC_wfe         ; Wait for end of action list
+        jsr     IIC_wfe         ; Wait until the action queue is empty
         pulx
         pulh                    ; Restore HX
         aix     #12             ; Jump pointer to next sprite
@@ -192,7 +192,7 @@ DISP_cmd
         pshhx
         ldhx    #DISP_cmd_al
         jsr     IIC_ec             ; Execute action list
-        jsr     IIC_wfe            ; Wait for end of action list
+        jsr     IIC_wfe            ; Wait until the action queue is empty
         pulhx
         pula
         rts
@@ -212,7 +212,7 @@ DISP_scroll_speed
         pshhx
         ldhx    #DISP_cmd_al
         jsr     IIC_ec             ; Execute action list
-        jsr     IIC_wfe            ; Wait for end of action list
+        jsr     IIC_wfe            ; Wait until the action queue is empty
         pulhx
         rts
 
@@ -226,7 +226,7 @@ DISP_consrast
         pshhx
         ldhx    #DISP_cmd_al
         jsr     IIC_ec             ; Execute action list
-        jsr     IIC_wfe            ; Wait for end of action list
+        jsr     IIC_wfe            ; Wait until the action queue is empty
         pulhx
         rts
 
