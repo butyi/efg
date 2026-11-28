@@ -100,7 +100,7 @@ IIC_sfb                                 ; Send First Byte subfunction
         tst     ,x                      ; Load dir+len byte from action list
         bpl     IIC_sfb_w               ; Branch if write
         ora     #1                      ; Set read bit for read
-IIC_sfb_w        
+IIC_sfb_w
         sta     IICD                    ; Initiate send of chip address
 
         lda     ,x                      ; Load command byte
@@ -127,13 +127,13 @@ IIC_IT
 IIC_IT_narb                             ; Not ARBitration error label
         brclr   TX.,IICC,IIC_IT_rx      ; Jump to Rx path if TX bit is zero
         ldhx    IIC_alp                 ; Address of next byte in action list
-        
+
         ; Tx path
         brclr   RXAK.,IICS,IIC_IT_rxackok       ; Check ACK by slave
         mov     #IICST_NOACK,IIC_status ; Here return status of command list is NO ACK ERROR
         bra     IIC_IT_ed               ; Stop action list execution
 IIC_IT_rxackok                          ; Rx ACK is OK label
-        
+
         lda     IIC_dl                  ; Load command
         bmi     IIC_IT_srx              ; Branch if Rx bit (mask $80) is set
         and     #$7F                    ; Mask len part only
@@ -144,7 +144,7 @@ IIC_IT_rxackok                          ; Rx ACK is OK label
         sta     IICD                    ; Send data byte
         aix     #1                      ; Jump to next byte in action list 
         sthx    IIC_alp                 ; Save pointer
-        
+
         bra     IIC_IT_e                ; End of interrupt 
 
         ; Switch to RX activities. (Left side of Figure 11-12.)
@@ -169,7 +169,7 @@ IIC_IT_na                               ; Start next action
         mov     #IICEN_|IICIE_|MST_|TX_|RSTA_,IICC ; Start in Master and Tx
         bsr     IIC_sfb                 ; send first byte of package
         bra     IIC_IT_e                ; End of interrupt
-        
+
         ; Rx path
 IIC_IT_rx
         dec     IIC_dl                  ; Decrease remaining length counter
@@ -189,7 +189,7 @@ IIC_IT_eor
         bra     IIC_IT_e                ; End of interrupt
 
         ; No More Data
-IIC_IT_nmd                              
+IIC_IT_nmd
         ldhx    IIC_alp                 ; Address of command of next action
         lda     ,x                      ; Load next command
         bne     IIC_IT_na               ; Branch to next action handling
@@ -218,15 +218,15 @@ IIC_wfe
 IIC_wfe_l                               ; Loop
         aix     #-1
         cphx    #0
-        bra     IIC_wfe_e               ; Timeout
+        beq     IIC_wfe_e               ; Timeout
         jsr     KickCop
         brset   IICIE.,IICC,IIC_wfe_l
         brset   BUSY.,IICS,IIC_wfe_l
 IIC_wfe_e                               ; End
-        rts        
+        rts
 
 IIC_len         equ     $-IIC_beg
-        
+
 ; ===================== IT VECTORS ==========================================
 #VECTORS
 
