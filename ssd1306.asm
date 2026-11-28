@@ -100,7 +100,7 @@ DISP_p_nc                       ; Convert string letters to actions (Next Char)
         psha
         pulh                    ; Address high into H
         jsr     IIC_ec          ; Execute action list (print string)
-        bsr     IIC_wfe         ; Wait until the action queue is empty
+        jsr     IIC_wfe         ; Wait until the action queue is empty
         pulx
         pulh
         aix     #1              ; Point to next character
